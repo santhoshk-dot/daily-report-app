@@ -1,0 +1,89 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Create `src/plans.ts` with `savePlan` and `loadPlan`": [
+      {
+        "executionId": "28fc7ae7-dacd-411b-8a35-2fa1f6455c0e",
+        "chatSessionId": "sess_30ef6b1a-8f04-45b4-88c3-463351f9a6a6",
+        "timestamp": 1798619394012
+      },
+      {
+        "executionId": "28fc7ae7-dacd-411b-8a35-2fa1f6455c0e",
+        "chatSessionId": "sess_30ef6b1a-8f04-45b4-88c3-463351f9a6a6",
+        "timestamp": 1798619640836
+      }
+    ],
+    "2. Write tests for `src/plans.ts`": [
+      {
+        "executionId": "d8e50c7e-4e32-4247-a24c-9c8094746f69",
+        "chatSessionId": "sess_c492a5e7-5ea0-4b68-b685-56f4664b043f",
+        "timestamp": 1798619997243
+      },
+      {
+        "executionId": "d8e50c7e-4e32-4247-a24c-9c8094746f69",
+        "chatSessionId": "sess_c492a5e7-5ea0-4b68-b685-56f4664b043f",
+        "timestamp": 1798620034243
+      }
+    ],
+    "3. Create `src/ai.ts` with `createMorningPlan` and `isValidMorningPlanResponse`": [
+      {
+        "executionId": "cf0bec8c-1773-41e4-ab3b-856f29a76903",
+        "chatSessionId": "sess_855b14ab-3cb4-40f2-bbb7-4e8b0caf12d1",
+        "timestamp": 1798620198799
+      },
+      {
+        "executionId": "cf0bec8c-1773-41e4-ab3b-856f29a76903",
+        "chatSessionId": "sess_855b14ab-3cb4-40f2-bbb7-4e8b0caf12d1",
+        "timestamp": 1798620263158
+      }
+    ],
+    "4. Write tests for `src/ai.ts`": [
+      {
+        "executionId": "ca04c942-2c51-4345-bebd-124ef84de9b5",
+        "chatSessionId": "sess_73ee35dc-6865-4f21-a126-1f1d2c367d1a",
+        "timestamp": 1798620357725
+      },
+      {
+        "executionId": "ca04c942-2c51-4345-bebd-124ef84de9b5",
+        "chatSessionId": "sess_73ee35dc-6865-4f21-a126-1f1d2c367d1a",
+        "timestamp": 1798620432090
+      }
+    ],
+    "5. Create `public/index.html`": [
+      {
+        "executionId": "10a59898-df0f-449a-a8d0-9626b6b8d26c",
+        "chatSessionId": "sess_a4fa5bd4-136b-446a-88d0-19d6ebd9a173",
+        "timestamp": 1798620474349
+      },
+      {
+        "executionId": "10a59898-df0f-449a-a8d0-9626b6b8d26c",
+        "chatSessionId": "sess_a4fa5bd4-136b-446a-88d0-19d6ebd9a173",
+        "timestamp": 1798620545181
+      }
+    ],
+    "6. Add `createApp`, the `isRealDate` helper and the routes to `src/app.ts`": [
+      {
+        "executionId": "9015edc4-9c88-488c-b93a-1fc024dae26c",
+        "chatSessionId": "sess_cfd63094-67c4-4509-a7e5-d053330166ef",
+        "timestamp": 1798620608546
+      },
+      {
+        "executionId": "9015edc4-9c88-488c-b93a-1fc024dae26c",
+        "chatSessionId": "sess_cfd63094-67c4-4509-a7e5-d053330166ef",
+        "timestamp": 1798620781151
+      }
+    ],
+    "7. Write route tests in `src/app.test.ts`": [
+      {
+        "executionId": "2753b11c-1c75-4d27-ae9c-554e93472604",
+        "chatSessionId": "sess_d3627127-5bef-49e5-a2e4-7d32bf0b9ff3",
+        "timestamp": 1798620820726
+      },
+      {
+        "executionId": "2753b11c-1c75-4d27-ae9c-554e93472604",
+        "chatSessionId": "sess_d3627127-5bef-49e5-a2e4-7d32bf0b9ff3",
+        "timestamp": 1798620889177
+      }
+    ]
+  }
+}

@@ -5,10 +5,12 @@ daily-report-app/
 ├── .kiro/           # steering, hooks, scripts and the code-reviewer agent
 ├── docs/            # tested AI instructions
 ├── data/            # saved plans and reports (private, not in Git)
-├── public/          # the web page (create it with the first feature)
+├── public/          # the web page (one HTML file)
 └── src/
     ├── server.ts    # starts the app on this computer only
     ├── app.ts       # Express setup, routes and error handlers
+    ├── ai.ts        # the only file that calls Ollama
+    ├── plans.ts     # the only file that reads and writes saved plans
     └── *.test.ts    # tests, next to the files they test
 ```
 

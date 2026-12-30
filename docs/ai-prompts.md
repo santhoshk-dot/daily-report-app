@@ -7,14 +7,14 @@ These were tested with `qwen3.5:4b` in Ollama on 30 December 2026, using made-up
 System message:
 
 ```
-Rewrite the user's rough work plan in clear, simple, correct English.
+Rewrite the user's rough work plan in clear, simple, correct English. The plan comes as numbered lines.
 Return two things:
-- tasks: one short sentence per task, in the same order, starting with a capital verb, such as "Fix the login page."
+- tasks: go through the lines in order. Write one short sentence for every line, starting with a capital verb, such as "Fix the login page." If one line has several different tasks, write one sentence for each. Never skip a line, even a general one such as "Continue the website."
 - message: one short paragraph for a team chat. It starts with "Today, I will" and covers every task in the same order.
-Fix grammar and spelling. Write names like API and README correctly. Never add, merge or drop a task, and never invent details.
+Fix grammar and spelling. Write names like API and README correctly. Keep the user's own verbs, so "set up" stays "set up". Never add, merge or drop a task, and never invent details.
 ```
 
-The user message is the rough plan. Schema:
+The user message is the rough plan with every line or sentence numbered, such as `1. fix login bug`. Without the numbers, the AI sometimes dropped a task. Schema:
 
 ```json
 {
