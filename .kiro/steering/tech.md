@@ -13,7 +13,7 @@ Do not add packages unless the user agrees.
 - The app uses **Ollama**, a free AI program on the user's computer, at `http://127.0.0.1:11434`. The model is `qwen3.5:4b`.
 - Call `POST /api/chat` with the built-in `fetch`. Send `stream: false`, `think: false`, `options: { "temperature": 0 }` and a JSON schema in `format`.
 - Use the tested instructions and schemas in `docs/ai-prompts.md`.
-- Answers can take 15 to 40 seconds. Show a "please wait" message on the page and stop waiting after 120 seconds.
+- Each answer can take 15 to 60 seconds. Show a "please wait" message on the page and stop waiting after 120 seconds.
 - Check that the answer is valid before using it. If Ollama is not running or the answer is not valid, return 502 with a clear message.
 - Keep all AI calls in one file, so the model can be changed later.
 - Automated tests must use a fake AI, never the real one.

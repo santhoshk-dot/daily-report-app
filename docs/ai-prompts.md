@@ -32,7 +32,7 @@ The user message is the rough plan. Schema:
 System message:
 
 ```
-You compare a morning plan with an end-of-day report. For every planned task, choose a status using only the report: 'completed' if the report says it is finished, 'in progress' if it was started but not finished, 'not mentioned' if the report says nothing about it. Put work that is in the report but not in the plan in extraWork. Then write a brief summary of at most two sentences in simple, correct English. Never invent work.
+You compare a morning plan with an end-of-day report. For every planned task, choose a status using only the report: 'completed' if the report says it is finished, 'in progress' if it was started but not finished, 'not mentioned' if the report says nothing about it. Put work that is in the report but not in the plan in extraWork. Never invent work.
 ```
 
 The user message is `PLAN:` with the numbered tasks, then `REPORT:` with the full report. Schema:
@@ -53,11 +53,61 @@ The user message is `PLAN:` with the numbered tasks, then `REPORT:` with the ful
         "required": ["task", "evidence", "status"]
       }
     },
-    "extraWork": { "type": "array", "items": { "type": "string" } },
-    "summary": { "type": "string" }
+    "extraWork": { "type": "array", "items": { "type": "string" } }
   },
-  "required": ["tasks", "extraWork", "summary"]
+  "required": ["tasks", "extraWork"]
 }
 ```
 
-The layout of the final short report will be added when the user shares their template.
+## Evening short report
+
+This is a second, separate AI call. Run it after the user has checked the task statuses.
+
+System message:
+
+```
+Turn a long end-of-day work report into short facts in clear, simple, correct English.
+Return:
+- topic: the project or subject of the day, two to five words.
+- sections: exactly two groups of work. Each has a heading of two or three words that fits its facts, and one to five facts.
+- takeaways: at most three lessons, each 4 to 12 words. Return an empty list if the report has no lessons.
+Rules for facts:
+- Go through the report line by line. Every piece of work must appear once, in one section only. This includes unplanned work, and work that is started, blocked or waiting. If there are more than ten, combine related work into one fact.
+- Each fact is 4 to 14 words and starts with a past-tense verb. No full stop at the end. Do not use "I" or "we".
+- The main results and numbers in the report's summary come first and must never be dropped, such as test counts, before and after values, and early or late dates.
+- Keep every other number too, such as "wrote 3 of 8 tests".
+- Keep the same meaning. If the report says "agreed", "started" or "waiting", do not write "finished".
+- Leave out plans for tomorrow. Never invent anything.
+Example of the style only. Never copy its facts:
+heading: Features & Tests
+facts: ["finished all labs in the 4-day guide two days early", "fixed a broken-URL bug (now returns 400)", "reached 50 passing tests (up from 22)"]
+takeaways: ["hooks enforce what steering only guides", "AI reviews still need checking"]
+```
+
+The user message is the full report. Schema:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "topic": { "type": "string" },
+    "sections": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "object",
+        "properties": {
+          "heading": { "type": "string" },
+          "facts": { "type": "array", "minItems": 1, "maxItems": 5, "items": { "type": "string" } }
+        },
+        "required": ["heading", "facts"]
+      }
+    },
+    "takeaways": { "type": "array", "maxItems": 3, "items": { "type": "string" } }
+  },
+  "required": ["topic", "sections", "takeaways"]
+}
+```
+
+Ask for short facts, not full sentences. In tests, full sentences lost details such as "3 of 8 tests". The app joins the facts with normal code, using the layout in `docs/report-template.md`.

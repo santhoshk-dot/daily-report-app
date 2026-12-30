@@ -16,7 +16,8 @@
   - **in progress**: the report says it was started but is not finished.
   - **not mentioned**: the report says nothing about it.
 - The app lists extra work that is in the report but was not planned.
-- The app returns a short report in good English, ready to copy and share.
+- The user can correct any status.
+- The app then writes a short report in good English, in the layout from `docs/report-template.md`, ready to copy and share. Planned work that is not completed appears in a Pending line.
 
 ## Rules
 
