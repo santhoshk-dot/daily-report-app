@@ -1,0 +1,29 @@
+{
+  "name": "daily-report-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Turns a rough daily plan into a clear message and checks the end-of-day report against it",
+  "type": "commonjs",
+  "scripts": {
+    "start": "tsx src/server.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit 1>&2"
+  },
+  "vitest": {
+    "include": [
+      "src/**/*.test.ts"
+    ]
+  },
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

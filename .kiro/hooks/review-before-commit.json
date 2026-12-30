@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "review-before-commit",
+      "description": "Reviews the files Kiro just changed for hardcoded secrets, missing tests and single-letter names",
+      "enabled": true,
+      "trigger": "Stop",
+      "action": {
+        "type": "agent",
+        "prompt": "Review only the files you created or edited in the turn that just finished. If you changed no files in that turn, reply exactly \"Hook check: no files changed.\" and stop.\n\nLook for:\n1. Hardcoded secrets such as passwords, API keys or tokens. Give the file and line, but never repeat the secret value.\n2. New or changed functions and routes in src that have no test.\n3. Single-letter variable names, including callback parameters.\n\nDo not edit files and do not run commands. Reply with a short numbered list of problems, each with its file, line and a one-sentence fix. If there are none, reply exactly \"Hook check: no problems found.\""
+      }
+    }
+  ]
+}

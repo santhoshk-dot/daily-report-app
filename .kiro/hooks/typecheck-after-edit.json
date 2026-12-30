@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "typecheck-after-edit",
+      "description": "Checks TypeScript types after Kiro edits a file and reports errors back to Kiro",
+      "trigger": "PostToolUse",
+      "matcher": "write",
+      "timeout": 30,
+      "action": {
+        "type": "command",
+        "command": "node .kiro/scripts/typecheck-hook.cjs"
+      }
+    }
+  ]
+}
