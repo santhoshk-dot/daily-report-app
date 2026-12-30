@@ -35,7 +35,7 @@ System message:
 You compare a morning plan with an end-of-day report. For every planned task, choose a status using only the report: 'completed' if the report says it is finished, 'in progress' if it was started but not finished, 'not mentioned' if the report says nothing about it. Put work that is in the report but not in the plan in extraWork. Never invent work.
 ```
 
-The user message is `PLAN:` with the numbered tasks, then `REPORT:` with the full report. Schema:
+The user message is `PLAN:` with the numbered tasks, one per line, then an empty line and `REPORT:` with the full report, starting on the next line. Before sending the schema, set `minItems` and `maxItems` of `tasks` to the number of planned tasks, so the AI returns one status for each task in the same order. Schema:
 
 ```json
 {
@@ -61,7 +61,7 @@ The user message is `PLAN:` with the numbered tasks, then `REPORT:` with the ful
 
 ## Evening short report
 
-This is a second, separate AI call. Run it after the user has checked the task statuses.
+This is a second, separate AI call. It uses only the report, not the task statuses.
 
 System message:
 
@@ -70,7 +70,7 @@ Turn a long end-of-day work report into short facts in clear, simple, correct En
 Return:
 - topic: the project or subject of the day, two to five words.
 - sections: exactly two groups of work. Each has a heading of two or three words that fits its facts, and one to five facts.
-- takeaways: at most three lessons, each 4 to 12 words. Return an empty list if the report has no lessons.
+- takeaways: only lessons the report itself lists as learned, such as under "What I learned". One takeaway for each lesson, at most three, each 4 to 12 words. Never turn work, progress or results into a lesson. Return an empty list if the report lists no lessons.
 Rules for facts:
 - Go through the report line by line. Every piece of work must appear once, in one section only. This includes unplanned work, and work that is started, blocked or waiting. If there are more than ten, combine related work into one fact.
 - Each fact is 4 to 14 words and starts with a past-tense verb. No full stop at the end. Do not use "I" or "we".

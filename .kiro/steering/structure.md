@@ -11,6 +11,7 @@ daily-report-app/
     ├── app.ts       # Express setup, routes and error handlers
     ├── ai.ts        # the only file that calls Ollama
     ├── plans.ts     # the only file that reads and writes saved plans
+    ├── reports.ts   # reads and writes saved reports and builds the report to share
     └── *.test.ts    # tests, next to the files they test
 ```
 

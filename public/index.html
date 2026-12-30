@@ -172,14 +172,14 @@
 
     textarea::placeholder { color: var(--soft-ink); opacity: 1; }
 
-    #rawPlan {
+    .notes textarea {
       flex: 1;
       min-height: 12rem;
       padding: 0;
       outline: none;
     }
 
-    .notes:has(#rawPlan:focus-visible) {
+    .notes:has(textarea:focus-visible) {
       outline: 3px solid var(--focus);
       outline-offset: 2px;
     }
@@ -199,9 +199,9 @@
       color: var(--on-sun);
     }
 
-    #message {
+    .bubble textarea {
       min-height: 9rem;
-      max-height: 24rem;
+      max-height: 34rem;
       padding: 0.9rem 1.1rem;
       border-radius: inherit;
       field-sizing: content;
@@ -272,19 +272,62 @@
 
     .button.quiet:hover { background: var(--chat); }
 
-    .note { flex: 1 1 12rem; margin: 0; color: var(--soft-ink); }
+    .note { flex: 1 1 12rem; margin: 0; color: var(--soft-ink); text-wrap: balance; }
     .note.is-error { color: var(--error); font-weight: 600; }
     .chat .note { text-align: right; }
 
-    .soon {
-      max-width: 38rem;
-      padding: 1.5rem;
+    /* How the plan went (Evening tab) */
+    .plan-summary {
+      margin-top: 1rem;
+      padding: 1.25rem;
       border-radius: 14px;
       background: var(--sheet);
     }
 
-    .soon h2 { margin: 0 0 0.5rem; font: 600 1.5rem/1.2 var(--heading-font); }
-    .soon p { margin: 0; }
+    .plan-summary h2 { margin: 0; font: 600 1.5rem/1.2 var(--heading-font); }
+    .plan-summary h3 { margin: 0 0 0.25rem; font: 600 1rem/1.55 var(--body-font); }
+    .plan-summary p { margin: 0; }
+    .private-note { color: var(--soft-ink); }
+
+    #planSummary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem 2.25rem;
+      margin-top: 1rem;
+    }
+
+    .task-list { margin: 0; padding: 0; list-style: none; }
+
+    .task-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0 1.5rem;
+      padding: 0.6rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .task-item span:first-child { flex: 1 1 14rem; overflow-wrap: anywhere; }
+
+    .task-status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 8.75rem;
+      font-weight: 600;
+    }
+
+    .task-status::before {
+      width: 0.85rem;
+      height: 0.85rem;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      content: "";
+    }
+
+    .task-status.is-completed::before { background: currentColor; }
+    .task-status.is-in-progress::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+    .plan-summary .task-hint { margin-top: 0.75rem; color: var(--soft-ink); }
 
     dialog {
       width: min(28rem, calc(100vw - 2rem));
@@ -300,7 +343,7 @@
     dialog p { margin: 0 0 1.25rem; }
 
     @media (max-width: 46rem) {
-      .panes { grid-template-columns: 1fr; }
+      .panes, #planSummary { grid-template-columns: 1fr; }
       .pane { min-height: 0; }
       .tabs { width: 100%; }
       .tabs button { flex: 1; justify-content: center; }
@@ -362,11 +405,37 @@
       </div>
     </section>
 
-    <section id="eveningPanel" role="tabpanel" aria-labelledby="eveningTab" tabindex="0" hidden>
-      <div class="soon">
-        <h2>Coming soon</h2>
-        <p>The evening report will compare your end-of-day report with this day's plan, then write a short version to share.</p>
+    <section id="eveningPanel" role="tabpanel" aria-labelledby="eveningTab" hidden>
+      <div class="panes">
+        <div class="pane notes">
+          <label for="eodReport">End-of-day report</label>
+          <textarea id="eodReport" placeholder="Paste your full end-of-day report here."></textarea>
+          <div class="actions">
+            <button type="button" class="button" id="createReportBtn">Create report</button>
+            <p class="note" id="eveningStatus" role="status"></p>
+          </div>
+        </div>
+
+        <div class="pane chat">
+          <label for="reportMessage">Report to share</label>
+          <div class="thread">
+            <div class="typing" id="eveningTyping" aria-hidden="true" hidden><span></span><span></span><span></span></div>
+            <div class="bubble is-empty" id="eveningBubble">
+              <textarea id="reportMessage" placeholder="Your short report will appear here. You can edit it before you copy it."></textarea>
+            </div>
+          </div>
+          <div class="actions">
+            <button type="button" class="button" id="copyReportBtn" disabled>Copy report</button>
+            <p class="note" id="copyReportStatus" role="status"></p>
+          </div>
+        </div>
       </div>
+
+      <section class="plan-summary" id="planSummarySection" aria-labelledby="planSummaryTitle" hidden>
+        <h2 id="planSummaryTitle">How your plan went</h2>
+        <p class="private-note">Only you can see this. It is not part of the report you share.</p>
+        <div id="planSummary"></div>
+      </section>
     </section>
   </main>
 
@@ -384,26 +453,77 @@
 
   <script>
     (function () {
-      const datePicker = document.getElementById('datePicker');
-      const dayHeading = document.getElementById('dayHeading');
-      const rawPlan = document.getElementById('rawPlan');
-      const createBtn = document.getElementById('createBtn');
-      const statusEl = document.getElementById('status');
-      const messageEl = document.getElementById('message');
-      const bubble = document.getElementById('bubble');
-      const typing = document.getElementById('typing');
-      const copyBtn = document.getElementById('copyBtn');
-      const copyStatus = document.getElementById('copyStatus');
-      const unsavedDialog = document.getElementById('unsavedDialog');
-      const unsavedText = document.getElementById('unsavedText');
-      const tabs = [document.getElementById('morningTab'), document.getElementById('eveningTab')];
+      const byId = (id) => document.getElementById(id);
+      const datePicker = byId('datePicker');
+      const dayHeading = byId('dayHeading');
+      const unsavedDialog = byId('unsavedDialog');
+      const unsavedText = byId('unsavedText');
+      const planSummarySection = byId('planSummarySection');
+      const planSummary = byId('planSummary');
+      const tabs = [byId('morningTab'), byId('eveningTab')];
 
       const CANNOT_REACH_APP = 'The app did not answer. Check that it is still running, then try again.';
       const TYPING_PAUSE_MS = 400;
+      const TASK_STATUSES = {
+        'completed': { label: 'Completed', className: 'is-completed' },
+        'in progress': { label: 'In progress', className: 'is-in-progress' },
+        'not mentioned': { label: 'Not mentioned', className: 'is-not-mentioned' }
+      };
 
+      // Both tabs work the same way: the user's text goes in on the left (input)
+      // and the finished text comes out on the right (output).
+      const morning = {
+        name: 'Morning',
+        tab: byId('morningTab'),
+        url: '/plans',
+        inputField: 'rawPlan',
+        input: byId('rawPlan'),
+        createBtn: byId('createBtn'),
+        status: byId('status'),
+        output: byId('message'),
+        bubble: byId('bubble'),
+        typing: byId('typing'),
+        copyBtn: byId('copyBtn'),
+        copyStatus: byId('copyStatus'),
+        emptyText: 'Type your rough plan first.',
+        waitText: 'Please wait. This usually takes 15 to 30 seconds.',
+        doneText: 'Saved. Check that every task is in the message before you share it.',
+        createError: 'The message could not be created. Try again.',
+        openError: 'The saved plan could not be opened.',
+        replaceText: 'This date already has a saved plan. Creating a message will replace it.',
+        showDetails() {},
+        saved: { input: '', output: '' },
+        copiedText: '',
+        isWaiting: false
+      };
+
+      const evening = {
+        name: 'Evening',
+        tab: byId('eveningTab'),
+        url: '/reports',
+        inputField: 'report',
+        input: byId('eodReport'),
+        createBtn: byId('createReportBtn'),
+        status: byId('eveningStatus'),
+        output: byId('reportMessage'),
+        bubble: byId('eveningBubble'),
+        typing: byId('eveningTyping'),
+        copyBtn: byId('copyReportBtn'),
+        copyStatus: byId('copyReportStatus'),
+        emptyText: 'Paste your end-of-day report first.',
+        waitText: 'Please wait. This usually takes 2 to 3 minutes.',
+        doneText: 'Saved. Check the report before you share it.',
+        createError: 'The report could not be created. Try again.',
+        openError: 'The saved report could not be opened.',
+        replaceText: 'This date already has a saved report. Creating a new one will replace it.',
+        showDetails: showPlanSummary,
+        saved: { input: '', output: '' },
+        copiedText: '',
+        isWaiting: false
+      };
+
+      const writers = [morning, evening];
       let shownDate = '';
-      let saved = { rawPlan: '', message: '' };
-      let copiedMessage = '';
       let dateTimer;
 
       // ── Small helpers ──────────────────────────────────────────────────────
@@ -422,35 +542,35 @@
         });
       }
 
-      function setStatus(text, isError) {
-        statusEl.textContent = text;
-        statusEl.classList.toggle('is-error', Boolean(isError));
+      function openWriter() {
+        return writers.find((writer) => writer.tab.getAttribute('aria-selected') === 'true');
       }
 
-      function showDay(date) {
-        shownDate = date;
-        dayHeading.textContent = readableDate(date);
+      function setStatus(writer, text, isError) {
+        writer.status.textContent = text;
+        writer.status.classList.toggle('is-error', Boolean(isError));
       }
 
-      function refreshMessage() {
-        const isEmpty = messageEl.value.trim() === '';
-        bubble.classList.toggle('is-empty', isEmpty);
-        copyBtn.disabled = isEmpty || createBtn.disabled;
-        copyStatus.textContent = '';
+      function refreshOutput(writer) {
+        const isEmpty = writer.output.value.trim() === '';
+        writer.bubble.classList.toggle('is-empty', isEmpty);
+        writer.copyBtn.disabled = isEmpty || writer.isWaiting;
+        writer.copyStatus.textContent = '';
       }
 
-      function showSaved(planText, messageText) {
-        saved = { rawPlan: planText, message: messageText };
-        rawPlan.value = planText;
-        messageEl.value = messageText;
-        refreshMessage();
+      function showSaved(writer, inputText, outputText) {
+        writer.input.value = inputText;
+        writer.output.value = outputText;
+        writer.saved = { input: writer.input.value, output: writer.output.value };
+        refreshOutput(writer);
       }
 
-      function hasUnsavedText() {
-        const planChanged = rawPlan.value.trim() !== '' && rawPlan.value !== saved.rawPlan;
-        const messageChanged = messageEl.value.trim() !== '' &&
-          messageEl.value !== saved.message && messageEl.value !== copiedMessage;
-        return planChanged || messageChanged;
+      function hasUnsavedText(writer) {
+        const { input, output, saved, copiedText } = writer;
+        const inputChanged = input.value.trim() !== '' && input.value !== saved.input;
+        const outputChanged = output.value.trim() !== '' &&
+          output.value !== saved.output && output.value !== copiedText;
+        return inputChanged || outputChanged;
       }
 
       async function readError(response, fallback) {
@@ -462,41 +582,107 @@
         }
       }
 
+      function newElement(tagName, className, text) {
+        const element = document.createElement(tagName);
+        element.className = className;
+        element.textContent = text;
+        return element;
+      }
+
+      // ── How the plan went ──────────────────────────────────────────────────
+
+      function planColumn(title, rows) {
+        const column = document.createElement('div');
+        const list = document.createElement('ul');
+        list.className = 'task-list';
+        list.append(...rows);
+        column.append(newElement('h3', '', title), list);
+        return column;
+      }
+
+      function taskRow(text) {
+        const row = document.createElement('li');
+        row.className = 'task-item';
+        row.append(newElement('span', '', text));
+        return row;
+      }
+
+      // Pass null to hide the section.
+      function showPlanSummary(report) {
+        planSummarySection.hidden = report === null;
+        planSummary.replaceChildren();
+        if (report === null) return;
+
+        if (report.tasks.length === 0) {
+          planSummary.append(newElement('p', '', 'There was no plan to compare with this report.'));
+          return;
+        }
+
+        const taskColumn = planColumn('Planned tasks', report.tasks.map(({ task, status }) => {
+          const row = taskRow(task);
+          const { label, className } = TASK_STATUSES[status];
+          row.append(newElement('span', `task-status ${className}`, label));
+          return row;
+        }));
+        if (report.tasks.some(({ status }) => status === 'not mentioned')) {
+          taskColumn.append(newElement('p', 'task-hint',
+            'Did you do a task that is "not mentioned"? Add it to your report and create it again.'));
+        }
+        planSummary.append(taskColumn);
+
+        if (report.extraWork.length > 0) {
+          const extraColumn = planColumn('Extra work', report.extraWork.map(taskRow));
+          extraColumn.className = 'extra-work';
+          planSummary.append(extraColumn);
+        }
+      }
+
       // ── Open a date ────────────────────────────────────────────────────────
 
-      async function openDate(date, keepText) {
-        showDay(date);
-        setStatus('');
+      async function loadSaved(writer, date, keepText) {
+        setStatus(writer, '');
+        writer.showDetails(null);
         if (keepText) {
-          saved = { rawPlan: '', message: '' };
+          writer.saved = { input: '', output: '' };
         } else {
-          showSaved('', '');
+          showSaved(writer, '', '');
         }
 
         try {
-          const response = await fetch(`/plans/${encodeURIComponent(date)}`);
+          const response = await fetch(`${writer.url}/${encodeURIComponent(date)}`);
           if (shownDate !== date || response.status === 404) return;
           if (!response.ok) {
-            setStatus(await readError(response, 'The saved plan could not be opened.'), true);
+            setStatus(writer, await readError(response, writer.openError), true);
             return;
           }
-          const plan = await response.json();
+          const savedData = await response.json();
           if (shownDate !== date) return;
           if (keepText) {
-            setStatus('This date already has a saved plan. Creating a message will replace it.');
+            setStatus(writer, writer.replaceText);
           } else {
-            showSaved(String(plan.rawPlan ?? ''), String(plan.message ?? ''));
+            showSaved(writer, savedData[writer.inputField], savedData.message);
+            writer.showDetails(savedData);
           }
         } catch {
-          if (shownDate === date) setStatus(CANNOT_REACH_APP, true);
+          if (shownDate === date) setStatus(writer, CANNOT_REACH_APP, true);
+        }
+      }
+
+      // Opens the date in both tabs. Kept text stays only where there is unsaved text.
+      function openDate(date, keepUnsavedText) {
+        shownDate = date;
+        dayHeading.textContent = readableDate(date);
+        for (const writer of writers) {
+          loadSaved(writer, date, keepUnsavedText && hasUnsavedText(writer));
         }
       }
 
       // Resolves to "keep", "clear" or "stay". Esc means "stay". This listens to
       // the user's action, because the browser can send its "close" event late.
-      function askAboutUnsavedText() {
+      function askAboutUnsavedText(unsavedWriters) {
+        const place = unsavedWriters.length === 2 ? 'both tabs' : `the ${unsavedWriters[0].name} tab`;
         unsavedText.textContent =
-          `You have text that isn't saved. Keep it and use it for ${readableDate(datePicker.value)}, or clear it?`;
+          `You have text that isn't saved in ${place}. Keep it and use it for ${readableDate(datePicker.value)}, or clear it?`;
         unsavedDialog.showModal();
         return new Promise((resolve) => {
           unsavedDialog.oncancel = () => resolve('stay');
@@ -506,21 +692,23 @@
 
       function hasFullDate() {
         if (datePicker.validity.valid) return true;
-        setStatus('Choose a full date first.', true);
+        setStatus(openWriter(), 'Choose a full date first.', true);
         return false;
       }
 
       async function changeDate() {
+        clearTimeout(dateTimer);
         if (!hasFullDate()) return;
         if (datePicker.value === shownDate) {
-          setStatus('');
+          setStatus(openWriter(), '');
           return;
         }
-        if (!hasUnsavedText()) {
+        const unsavedWriters = writers.filter(hasUnsavedText);
+        if (unsavedWriters.length === 0) {
           openDate(datePicker.value, false);
           return;
         }
-        const answer = await askAboutUnsavedText();
+        const answer = await askAboutUnsavedText(unsavedWriters);
         if (answer === 'stay') {
           datePicker.value = shownDate;
           return;
@@ -534,70 +722,75 @@
         dateTimer = setTimeout(changeDate, TYPING_PAUSE_MS);
       });
 
-      // ── Create the message ─────────────────────────────────────────────────
+      // ── Create the message or the report ───────────────────────────────────
 
-      function setWaiting(isWaiting) {
-        createBtn.disabled = isWaiting;
+      // While one tab waits, the date and both create buttons stay locked, so the
+      // answer can't appear under another date.
+      function setWaiting(waitingWriter, isWaiting) {
+        waitingWriter.isWaiting = isWaiting;
+        waitingWriter.typing.hidden = !isWaiting;
+        waitingWriter.bubble.hidden = isWaiting;
+        refreshOutput(waitingWriter);
         datePicker.disabled = isWaiting;
-        typing.hidden = !isWaiting;
-        bubble.hidden = isWaiting;
-        refreshMessage();
+        for (const writer of writers) writer.createBtn.disabled = isWaiting;
       }
 
-      async function createMessage() {
+      async function create(writer) {
         if (!hasFullDate()) return;
-        const planText = rawPlan.value;
-        if (planText.trim() === '') {
-          setStatus('Type your rough plan first.', true);
-          rawPlan.focus();
+        if (datePicker.value !== shownDate) {
+          changeDate();
+          return;
+        }
+        const inputText = writer.input.value;
+        if (inputText.trim() === '') {
+          setStatus(writer, writer.emptyText, true);
+          writer.input.focus();
           return;
         }
 
-        clearTimeout(dateTimer);
-        const date = datePicker.value;
-        showDay(date);
-        setWaiting(true);
-        setStatus('Please wait. This usually takes 15 to 30 seconds.');
+        setWaiting(writer, true);
+        setStatus(writer, writer.waitText);
 
         try {
-          const response = await fetch('/plans', {
+          const response = await fetch(writer.url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date, rawPlan: planText })
+            body: JSON.stringify({ date: shownDate, [writer.inputField]: inputText })
           });
           if (!response.ok) {
-            setStatus(await readError(response, 'The message could not be created. Try again.'), true);
+            setStatus(writer, await readError(response, writer.createError), true);
             return;
           }
-          const plan = await response.json();
-          saved = { rawPlan: planText, message: String(plan.message ?? '') };
-          messageEl.value = saved.message;
-          setStatus('Saved. Check that every task is in the message before you share it.');
+          const created = await response.json();
+          writer.output.value = created.message;
+          writer.saved = { input: inputText, output: writer.output.value };
+          writer.showDetails(created);
+          setStatus(writer, writer.doneText);
         } catch {
-          setStatus(CANNOT_REACH_APP, true);
+          setStatus(writer, CANNOT_REACH_APP, true);
         } finally {
-          setWaiting(false);
-          if (document.activeElement === document.body) createBtn.focus();
+          setWaiting(writer, false);
+          if (document.activeElement === document.body) writer.createBtn.focus();
         }
       }
 
-      createBtn.addEventListener('click', createMessage);
-
-      // ── Edit and copy the message ──────────────────────────────────────────
-
-      messageEl.addEventListener('input', refreshMessage);
-
-      copyBtn.addEventListener('click', async () => {
-        const text = messageEl.value;
+      async function copyOutput(writer) {
+        const text = writer.output.value;
         try {
           await navigator.clipboard.writeText(text);
-          copiedMessage = text;
-          copyStatus.textContent = 'Copied';
+          writer.copiedText = text;
+          writer.copyStatus.textContent = 'Copied';
         } catch {
-          messageEl.select();
-          copyStatus.textContent = 'Copying did not work. Press Ctrl + C to copy the selected text.';
+          writer.output.select();
+          writer.copyStatus.textContent = 'Copying did not work. Press Ctrl + C to copy the selected text.';
         }
-      });
+      }
+
+      for (const writer of writers) {
+        writer.createBtn.addEventListener('click', () => create(writer));
+        writer.output.addEventListener('input', () => refreshOutput(writer));
+        writer.copyBtn.addEventListener('click', () => copyOutput(writer));
+      }
 
       // ── Morning and Evening tabs ───────────────────────────────────────────
 
@@ -606,7 +799,7 @@
           const isSelected = tab === selectedTab;
           tab.setAttribute('aria-selected', String(isSelected));
           tab.tabIndex = isSelected ? 0 : -1;
-          document.getElementById(tab.getAttribute('aria-controls')).hidden = !isSelected;
+          byId(tab.getAttribute('aria-controls')).hidden = !isSelected;
         }
       }
 

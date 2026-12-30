@@ -1,7 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { readFileSync } from "fs";
 import path from "path";
-import { createMorningPlan, isValidMorningPlanResponse, numberPlanLines } from "./ai";
+import {
+  createMorningPlan,
+  isValidMorningPlanResponse,
+  numberPlanLines,
+  checkEveningTasks,
+  createEveningReport,
+  type EveningCheckResponse,
+  type EveningShortReportResponse,
+} from "./ai";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -245,5 +253,355 @@ describe("createMorningPlan", () => {
     await vi.advanceTimersByTimeAsync(1);
     await request;
     expect(failure?.message).toBe("Ollama request timed out after 120 seconds");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Helpers for evening tests
+// ---------------------------------------------------------------------------
+
+const PLAN_TASKS = ["Fix the bug.", "Review PR."];
+const SAMPLE_REPORT_TEXT = "Did the work.";
+
+function makeValidEveningCheckResponse(taskCount: number): EveningCheckResponse {
+  return {
+    tasks: Array.from({ length: taskCount }, (_unused, index) => ({
+      task: `Task ${index + 1}`,
+      evidence: "Done.",
+      status: "completed" as const,
+    })),
+    extraWork: [],
+  };
+}
+
+const VALID_EVENING_SHORT_REPORT: EveningShortReportResponse = {
+  topic: "Daily Work",
+  sections: [
+    { heading: "Features", facts: ["Fixed the main bug", "Reviewed the PR"] },
+    { heading: "Testing", facts: ["Wrote unit tests"] },
+  ],
+  takeaways: ["Always test before merging"],
+};
+
+// ---------------------------------------------------------------------------
+// checkEveningTasks
+// ---------------------------------------------------------------------------
+
+describe("checkEveningTasks", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("returns the parsed object on a valid response", async () => {
+    const aiAnswer = makeValidEveningCheckResponse(PLAN_TASKS.length);
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+
+    const result = await checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT);
+
+    expect(result.tasks).toHaveLength(PLAN_TASKS.length);
+    expect(result.tasks[0].status).toBe("completed");
+    expect(result.extraWork).toEqual([]);
+  });
+
+  it("throws when the response has the wrong task count", async () => {
+    const aiAnswer = makeValidEveningCheckResponse(3); // 3 instead of 2
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+
+    await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
+      "Ollama response does not contain a valid evening check response"
+    );
+  });
+
+  it("throws when a task has an invalid status value", async () => {
+    const aiAnswer = {
+      tasks: [
+        { task: "Fix the bug.", evidence: "Done.", status: "done" },
+        { task: "Review PR.", evidence: "Done.", status: "completed" },
+      ],
+      extraWork: [],
+    };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+
+    await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
+      "Ollama response does not contain a valid evening check response"
+    );
+  });
+
+  it("throws when extraWork is not an array of strings", async () => {
+    const aiAnswer = {
+      tasks: makeValidEveningCheckResponse(PLAN_TASKS.length).tasks,
+      extraWork: [42, "valid"],
+    };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+
+    await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
+      "Ollama response does not contain a valid evening check response"
+    );
+  });
+
+  it("throws when fetch rejects (network error)", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
+      "Ollama is not reachable: Failed to fetch"
+    );
+  });
+
+  it("stops waiting after exactly 240 seconds", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockImplementation((_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))
+        );
+      })
+    );
+
+    let failure: Error | undefined;
+    const request = checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT).catch((error: Error) => {
+      failure = error;
+    });
+
+    await vi.advanceTimersByTimeAsync(239_999);
+    expect(failure).toBeUndefined();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await request;
+    expect(failure?.message).toBe("Ollama request timed out after 240 seconds");
+  });
+
+  it("throws when Ollama returns a non-ok status", async () => {
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponseRaw('{"error":"internal error"}', 500));
+
+    await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
+      "Ollama returned error status 500"
+    );
+  });
+
+  it("sends the exact system message from docs/ai-prompts.md Evening Check section", async () => {
+    const aiAnswer = makeValidEveningCheckResponse(PLAN_TASKS.length);
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+    const promptFile = readFileSync(
+      path.join(__dirname, "..", "docs", "ai-prompts.md"),
+      "utf-8"
+    ).replace(/\r\n/g, "\n");
+    const eveningSection = promptFile.split("## Evening check")[1].split("\n## ")[0];
+    const testedInstructions = eveningSection.match(/```\n([\s\S]*?)\n```/)?.[1];
+
+    await checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT);
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(testedInstructions).toBeTruthy();
+    expect(body.messages[0].content).toBe(testedInstructions);
+  });
+
+  it("sends the exact schema with minItems/maxItems equal to planTasks.length", async () => {
+    const aiAnswer = makeValidEveningCheckResponse(PLAN_TASKS.length);
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+    const promptFile = readFileSync(
+      path.join(__dirname, "..", "docs", "ai-prompts.md"),
+      "utf-8"
+    ).replace(/\r\n/g, "\n");
+    const eveningSection = promptFile.split("## Evening check")[1].split("\n## ")[0];
+    const testedSchema = eveningSection.match(/```json\n([\s\S]*?)```/)?.[1];
+
+    await checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT);
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(testedSchema).toBeTruthy();
+    const baseSchema = JSON.parse(testedSchema ?? "");
+    baseSchema.properties.tasks.minItems = PLAN_TASKS.length;
+    baseSchema.properties.tasks.maxItems = PLAN_TASKS.length;
+    expect(body.format).toEqual(baseSchema);
+  });
+
+  it("sends the exact PLAN:/REPORT: user message", async () => {
+    const twoTasks = ["Fix the bug", "Review PR"];
+    const aiAnswer = makeValidEveningCheckResponse(twoTasks.length);
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
+
+    await checkEveningTasks(twoTasks, "Did the work.");
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(body.messages[1].content).toBe(
+      "PLAN:\n1. Fix the bug\n2. Review PR\n\nREPORT:\nDid the work."
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// createEveningReport
+// ---------------------------------------------------------------------------
+
+describe("createEveningReport", () => {
+  beforeEach(() => {
+    vi.stubGlobal("fetch", vi.fn());
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("returns the parsed object on a valid response", async () => {
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
+
+    const result = await createEveningReport("Long report text.");
+
+    expect(result.topic).toBe("Daily Work");
+    expect(result.sections).toHaveLength(2);
+    expect(result.takeaways).toEqual(["Always test before merging"]);
+  });
+
+  it("throws when topic is missing", async () => {
+    const badResponse = { sections: VALID_EVENING_SHORT_REPORT.sections, takeaways: [] };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(badResponse));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama response does not contain a valid evening report response"
+    );
+  });
+
+  it("throws when sections has the wrong count", async () => {
+    const oneSection = {
+      topic: "Work",
+      sections: [{ heading: "Features", facts: ["Did something"] }],
+      takeaways: [],
+    };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(oneSection));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama response does not contain a valid evening report response"
+    );
+
+    const threeSection = {
+      topic: "Work",
+      sections: [
+        { heading: "A", facts: ["fact"] },
+        { heading: "B", facts: ["fact"] },
+        { heading: "C", facts: ["fact"] },
+      ],
+      takeaways: [],
+    };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(threeSection));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama response does not contain a valid evening report response"
+    );
+  });
+
+  it("throws when a fact is not a string", async () => {
+    const badFact = {
+      topic: "Work",
+      sections: [
+        { heading: "Features", facts: [42, "valid fact"] },
+        { heading: "Testing", facts: ["Another fact"] },
+      ],
+      takeaways: [],
+    };
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(badFact));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama response does not contain a valid evening report response"
+    );
+  });
+
+  it("throws when fetch rejects (network error)", async () => {
+    vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama is not reachable: Failed to fetch"
+    );
+  });
+
+  it.each([
+    ["a blank fact", { sections: [{ heading: "A", facts: [" "] }, { heading: "B", facts: ["fact"] }] }],
+    ["a section without facts", { sections: [{ heading: "A", facts: [] }, { heading: "B", facts: ["fact"] }] }],
+    ["a blank heading", { sections: [{ heading: " ", facts: ["fact"] }, { heading: "B", facts: ["fact"] }] }],
+    ["a blank topic", { topic: " " }],
+    ["a lesson that is not text", { takeaways: [42] }],
+    ["lessons that are not a list", { takeaways: "test before merging" }],
+  ])("throws when the answer has %s", async (_problem, change) => {
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse({ ...VALID_EVENING_SHORT_REPORT, ...change }));
+
+    await expect(createEveningReport("Long report text.")).rejects.toThrow(
+      "Ollama response does not contain a valid evening report response"
+    );
+  });
+
+  it("stops waiting after exactly 240 seconds", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockImplementation((_url, init) =>
+      new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () =>
+          reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))
+        );
+      })
+    );
+
+    let failure: Error | undefined;
+    const request = createEveningReport("Long report text.").catch((error: Error) => {
+      failure = error;
+    });
+
+    await vi.advanceTimersByTimeAsync(239_999);
+    expect(failure).toBeUndefined();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await request;
+    expect(failure?.message).toBe("Ollama request timed out after 240 seconds");
+  });
+
+  it("sends the exact system message from docs/ai-prompts.md Evening Short Report section", async () => {
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
+    const promptFile = readFileSync(
+      path.join(__dirname, "..", "docs", "ai-prompts.md"),
+      "utf-8"
+    ).replace(/\r\n/g, "\n");
+    const shortReportSection = promptFile.split("## Evening short report")[1].split("\n## ")[0];
+    const testedInstructions = shortReportSection.match(/```\n([\s\S]*?)\n```/)?.[1];
+
+    await createEveningReport("Long report text.");
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(testedInstructions).toBeTruthy();
+    expect(body.messages[0].content).toBe(testedInstructions);
+  });
+
+  it("sends the exact schema from docs/ai-prompts.md Evening Short Report section", async () => {
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
+    const promptFile = readFileSync(
+      path.join(__dirname, "..", "docs", "ai-prompts.md"),
+      "utf-8"
+    ).replace(/\r\n/g, "\n");
+    const shortReportSection = promptFile.split("## Evening short report")[1].split("\n## ")[0];
+    const testedSchema = shortReportSection.match(/```json\n([\s\S]*?)```/)?.[1];
+
+    await createEveningReport("Long report text.");
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(testedSchema).toBeTruthy();
+    expect(body.format).toEqual(JSON.parse(testedSchema ?? ""));
+  });
+
+  it("sends the full report as the user message without transformation", async () => {
+    const reportText = "This is my full end-of-day report with details.";
+    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
+
+    await createEveningReport(reportText);
+
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    expect(body.messages[1].content).toBe(reportText);
   });
 });
