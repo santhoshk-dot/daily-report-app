@@ -19,7 +19,7 @@ Both hooks are active, committed and tested inside Kiro on a real bug fix.
 
 ## Test results
 
-All tests ran in Kiro on 31 December 2026. The password was a made-up value and was never committed.
+All tests ran in Kiro on 31 December 2026. The password was a made-up value and was never committed in the code.
 
 | Time | What I did | Expected | What happened |
 |---|---|---|---|
@@ -28,6 +28,7 @@ All tests ran in Kiro on 31 December 2026. The password was a made-up value and 
 | 11:31 | Repeated the test after fixing the review hook | Same as above | File formatted. **Password and missing test both reported.** |
 | 11:39 | Clicked **Revert changes** in Kiro | Only Kiro's change is undone | Kiro's function was removed. The line I typed stayed. |
 | 11:41 | Fixed a real bug with Kiro and added tests | File stays tidy, no problems reported | 117 of 117 tests passed. The review replied "Hook check: no problems found." |
+| 14:06 | Repeated the 11:28 test, again with the password not saved when Kiro first read the file | Password and missing test reported | Both were reported. |
 
 ### What the missed password taught me
 
