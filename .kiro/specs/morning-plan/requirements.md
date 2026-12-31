@@ -61,6 +61,8 @@ The Morning Plan feature lets a user type a rough daily plan into a web page and
 
 2.7 IF both `date` and `rawPlan` are invalid, or the request has no body, THEN THE App SHALL respond with status 400 and the `date` error from 2.4.
 
+2.8 IF `rawPlan` has more than 1,000 characters, THEN THE App SHALL respond with status 400 and body `{ "error": "rawPlan must be 1,000 characters or fewer" }` without calling the AI or writing any file.
+
 ---
 
 ### Requirement 3: Retrieve a saved plan

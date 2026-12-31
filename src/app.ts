@@ -10,6 +10,9 @@ import type { Report } from "./reports";
 // A longer report does not fit in the local AI's memory and takes too long to read.
 const MAX_REPORT_LENGTH = 8000;
 
+// A longer plan takes the local AI too long to turn into a morning message.
+const MAX_PLAN_LENGTH = 1000;
+
 export interface AppOptions {
   dataDir?: string;
   createPlan?: (rawPlan: string) => Promise<{ tasks: string[]; message: string }>;
@@ -49,6 +52,11 @@ export function createApp(options: AppOptions = {}): Express {
 
     if (typeof rawPlan !== "string" || rawPlan.trim().length === 0) {
       res.status(400).json({ error: "rawPlan must be a non-empty string" });
+      return;
+    }
+
+    if (rawPlan.length > MAX_PLAN_LENGTH) {
+      res.status(400).json({ error: "rawPlan must be 1,000 characters or fewer" });
       return;
     }
 

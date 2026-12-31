@@ -159,6 +159,7 @@ function isRealDate(value: unknown): value is string {
 | Condition | HTTP status | Body |
 |---|---|---|
 | `rawPlan` missing, empty, whitespace, or non-string | 400 | `{ "error": "rawPlan must be a non-empty string" }` |
+| `rawPlan` longer than 1,000 characters | 400 | `{ "error": "rawPlan must be 1,000 characters or fewer" }` |
 | `date` missing, wrong format, or impossible | 400 | `{ "error": "date must be a real date in the form YYYY-MM-DD" }` |
 | Ollama unreachable, timeout, error status, or invalid response | 502 | `{ "error": "The AI could not create the message. Check that Ollama is running and try again." }` |
 | Plan file not found | 404 | `{ "error": "no plan saved for this date" }` |

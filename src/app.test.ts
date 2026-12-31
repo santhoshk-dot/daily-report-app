@@ -147,6 +147,34 @@ describe("POST /plans", () => {
     expect(response.body).toEqual({ error: "rawPlan must be a non-empty string" });
   });
 
+  it("accepts a rawPlan of exactly 1,000 characters", async () => {
+    const dataDir = uniqueTmpDir();
+    const testApp = createApp({ dataDir, createPlan: fakeAiSuccess });
+    const longPlan = "a".repeat(1000);
+
+    const response = await request(testApp)
+      .post("/plans")
+      .send({ date: "2026-06-15", rawPlan: longPlan });
+
+    expect(response.status).toBe(201);
+  });
+
+  it("returns 400 with exact error when rawPlan is 1,001 characters, AI never called, no file written", async () => {
+    const dataDir = uniqueTmpDir();
+    const testApp = createApp({ dataDir, createPlan: fakeAiFailure });
+    const tooLong = "a".repeat(1001);
+
+    const response = await request(testApp)
+      .post("/plans")
+      .send({ date: "2026-06-15", rawPlan: tooLong });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({ error: "rawPlan must be 1,000 characters or fewer" });
+
+    const getResponse = await request(testApp).get("/plans/2026-06-15");
+    expect(getResponse.status).toBe(404);
+  });
+
   it("returns 400 with exact error when date is missing", async () => {
     const dataDir = uniqueTmpDir();
     const testApp = createApp({ dataDir, createPlan: fakeAiSuccess });
