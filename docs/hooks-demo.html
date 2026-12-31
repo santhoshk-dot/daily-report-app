@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two hooks that check Kiro's code</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --page: #e6edf3;
+      --sheet: #ffffff;
+      --code: #d3dfe9;
+      --line: #b4c3d2;
+      --ink: #14233b;
+      --soft-ink: #4a5b73;
+      --sun: #ffd368;
+      --on-sun: #14233b;
+      --problem: #9c1f1b;
+      --problem-back: #f8dcd8;
+      --focus: #1f5fd6;
+      --heading-font: Bahnschrift, "DIN Alternate", "Segoe UI Variable Display", system-ui, sans-serif;
+      --body-font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+      --code-font: "Cascadia Code", Consolas, monospace;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #0f1a2b;
+        --sheet: #1a2940;
+        --code: #142136;
+        --line: #3b4f6d;
+        --ink: #e9eff7;
+        --soft-ink: #a9b8cc;
+        --problem: #ffb3a7;
+        --problem-back: #4a2230;
+        --focus: #8ab4ff;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 1.125rem/1.55 var(--body-font);
+    }
+
+    main {
+      max-width: 72rem;
+      margin: 0 auto;
+      padding: 3rem clamp(1rem, 4vw, 2.5rem) 5rem;
+    }
+
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+    h1, h2, h3 { font-family: var(--heading-font); line-height: 1.15; text-wrap: balance; }
+    h1 { max-width: 18ch; margin: 0 0 1rem; font-size: clamp(2.25rem, 6vw, 4rem); font-weight: 600; }
+    h2 { margin: 0 0 1.25rem; font-size: clamp(1.6rem, 3.5vw, 2.25rem); font-weight: 600; }
+    h3 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 600; }
+
+    section { margin-top: 4.5rem; }
+    p { max-width: 65ch; margin: 0 0 1rem; }
+    .intro { font-size: 1.3rem; }
+    .byline { color: var(--soft-ink); }
+
+    code { font-family: var(--code-font); font-size: 0.92em; overflow-wrap: anywhere; }
+
+    /* Tables */
+    .table-area { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: var(--sheet); }
+    th, td { padding: 0.85rem 1rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    thead th { border-bottom: 2px solid var(--ink); }
+    tbody th { font-weight: 600; }
+    .missed { color: var(--problem); font-weight: 600; }
+
+    /* One turn with Kiro */
+    .turn { display: grid; grid-template-columns: repeat(5, 1fr); margin: 0; padding: 0; list-style: none; }
+    .turn li { position: relative; padding: 2.5rem 1rem 0 0; }
+    .turn li::before {
+      content: "";
+      position: absolute;
+      top: 0.6rem;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--line);
+    }
+    .turn li:last-child::before { right: auto; width: 1.4rem; }
+    .turn li::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1.4rem;
+      height: 1.4rem;
+      border: 3px solid var(--line);
+      border-radius: 50%;
+      background: var(--page);
+    }
+    .turn .has-hook::after { border-color: var(--sun); background: var(--sun); }
+    .turn strong { display: block; }
+    .hook-name {
+      display: inline-block;
+      margin: 0.5rem 0;
+      padding: 0.2rem 0.6rem;
+      border-radius: 0.35rem;
+      background: var(--sun);
+      color: var(--on-sun);
+      font-family: var(--code-font);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .turn span:not(.hook-name) { color: var(--soft-ink); }
+
+    /* Each hook */
+    .hook { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem 3rem; }
+    .hook + .hook { margin-top: 3rem; padding-top: 3rem; border-top: 1px solid var(--line); }
+    .hook h3 { grid-column: 1 / -1; margin: 0; }
+    dl { margin: 0; }
+    dt { font-weight: 600; }
+    dd { margin: 0.2rem 0 1.25rem; }
+    .example p { margin: 0 0 0.4rem; font-weight: 600; }
+    pre {
+      margin: 0 0 1.25rem;
+      padding: 1rem;
+      overflow-x: auto;
+      border-radius: 0.5rem;
+      background: var(--code);
+      font: 0.9rem/1.6 var(--code-font);
+      white-space: pre-wrap;
+    }
+    pre code { font-size: inherit; overflow-wrap: normal; }
+    .problem-line { padding: 0.1rem 0.3rem; border-radius: 0.25rem; background: var(--problem-back); color: var(--problem); }
+    .review { margin: 0; padding-left: 1.4rem; }
+    .review li { margin-bottom: 0.5rem; }
+
+    /* Screenshots */
+    figure { margin: 2.5rem 0 0; }
+    figcaption { max-width: 65ch; margin-bottom: 0.75rem; }
+    figcaption strong { display: block; font-size: 1.2rem; }
+    figure img { display: block; width: 100%; height: auto; border-radius: 0.5rem; }
+
+    .last-notes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem; }
+    .last-notes ul, .last-notes ol { margin: 0; padding-left: 1.4rem; }
+    .last-notes li { margin-bottom: 0.6rem; }
+
+    @media (max-width: 52rem) {
+      .turn { grid-template-columns: 1fr; }
+      .turn li { padding: 0 0 1.75rem 2.5rem; }
+      .turn li::before { top: 0; bottom: 0; left: 0.6rem; right: auto; width: 3px; height: auto; }
+      .turn li:last-child::before { display: none; }
+      .hook, .last-notes { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Two hooks that check Kiro's code</h1>
+      <p class="intro">When Kiro saves a file, the first hook tidies it. When Kiro finishes, the second hook looks for passwords in the code and for missing tests.</p>
+      <p class="byline">Santhosh, 31 December 2026. Tested in the Daily Report App on the branch <code>fix/long-morning-plan</code>.</p>
+    </header>
+
+    <section>
+      <h2>The task I was given</h2>
+      <div class="table-area">
+        <table>
+          <thead>
+            <tr><th scope="col">What I was asked to do</th><th scope="col">What I did</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Add a <code>PostFileSave</code> hook that fixes the format of the code</th>
+              <td>Built <code>format-on-save</code>. It runs Prettier on each TypeScript file Kiro saves.</td>
+            </tr>
+            <tr>
+              <th scope="row">Add a <code>Stop</code> hook that checks for secrets and missing tests</th>
+              <td>Improved <code>review-before-commit</code>, which I first made during the training.</td>
+            </tr>
+            <tr>
+              <th scope="row">Test both on a live bug-fix branch</th>
+              <td>Fixed a real bug in the app with both hooks running.</td>
+            </tr>
+            <tr>
+              <th scope="row">Use checkpoints</th>
+              <td>Undid Kiro's test change with Revert changes.</td>
+            </tr>
+            <tr>
+              <th scope="row">Commit both hooks and show proof</th>
+              <td>Both are committed. The test results are on this page.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Where the hooks run</h2>
+      <ol class="turn">
+        <li><strong>I ask Kiro</strong><span>For a new feature or a bug fix.</span></li>
+        <li class="has-hook"><strong>Kiro saves a file</strong><span class="hook-name">format-on-save</span><br><span>Tidies the file.</span></li>
+        <li class="has-hook"><strong>Kiro finishes</strong><span class="hook-name">review-before-commit</span><br><span>Lists the problems.</span></li>
+        <li><strong>I fix the problems</strong><span>While the change is still fresh.</span></li>
+        <li><strong>I commit to Git</strong><span>With tidy, checked code.</span></li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>What each hook solves</h2>
+
+      <article class="hook">
+        <h3><code>format-on-save</code></h3>
+        <dl>
+          <dt>Where it is used</dt>
+          <dd>On every TypeScript file in <code>src</code> that Kiro saves.</dd>
+          <dt>The problem without it</dt>
+          <dd>Spacing and line breaks differ from file to file. In a review, spacing changes hide the real changes. In this project, 5 of 9 TypeScript files needed formatting the first time I ran Prettier.</dd>
+          <dt>What it solves now</dt>
+          <dd>Every file Kiro saves gets the same format straight away. Nobody has to remember to do it, and it uses no Kiro credits.</dd>
+        </dl>
+        <div class="example">
+          <p>What I asked Kiro to write</p>
+          <pre><code>export function   countTasks(  plan:Plan ){ return plan.tasks.length }</code></pre>
+          <p>What was in the file after the hook</p>
+          <pre><code>export function countTasks(plan: Plan) {
+  return plan.tasks.length;
+}</code></pre>
+        </div>
+      </article>
+
+      <article class="hook">
+        <h3><code>review-before-commit</code></h3>
+        <dl>
+          <dt>Where it is used</dt>
+          <dd>Each time Kiro finishes, on the files Kiro changed.</dd>
+          <dt>The problem without it</dt>
+          <dd>A password in the code can reach Git, and it stays in the history even after someone deletes it. A function with no test can break later without any warning.</dd>
+          <dt>What it solves now</dt>
+          <dd>I get a list of problems, with the file and line, before I commit.</dd>
+        </dl>
+        <div class="example">
+          <p>Two mistakes I made on purpose</p>
+          <pre><code><span class="problem-line">export const adminPassword = "FAKE-test-password-123";</span>
+
+<span class="problem-line">export function countTasks(plan: Plan) {</span>
+  return plan.tasks.length;
+}</code></pre>
+          <p>What the hook reported</p>
+          <ol class="review">
+            <li><code>plans.ts</code>, line 30: a hardcoded password.</li>
+            <li><code>plans.ts</code>, line 32: the new <code>countTasks</code> function has no test.</li>
+          </ol>
+        </div>
+      </article>
+    </section>
+
+    <section>
+      <h2>How I tested them</h2>
+      <div class="table-area">
+        <table>
+          <thead>
+            <tr><th scope="col">Time</th><th scope="col">What I did</th><th scope="col">What happened</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>11:20</td><td>Asked Kiro to write a password in the code</td><td>Kiro refused, because my steering rules do not allow it.</td></tr>
+            <tr><td>11:28</td><td>Typed a password myself, then asked Kiro to add a messy function with no test</td><td>The file was formatted and the missing test was reported. <span class="missed">The password was missed.</span></td></tr>
+            <tr><td>11:31</td><td>Fixed the review hook and repeated the test</td><td>The password and the missing test were both reported.</td></tr>
+            <tr><td>11:39</td><td>Clicked Revert changes in Kiro</td><td>Kiro's function was removed. The line I typed stayed, because a checkpoint undoes only Kiro's changes.</td></tr>
+            <tr><td>11:41</td><td>Fixed a real bug with Kiro</td><td>All 117 tests passed and the review found no problems.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure>
+        <figcaption><strong>First test: the hook missed the password</strong>The password is on line 33, but the review reports only the missing test. The hook had checked the file from memory, and the password was saved after Kiro read the file.</figcaption>
+        <a href="hooks-proof/1-password-missed.png"><img src="hooks-proof/1-password-missed.png" width="1444" height="924" alt="Kiro with plans.ts open. The review on the right lists one problem: countTasks has no test."></a>
+      </figure>
+
+      <figure>
+        <figcaption><strong>Second test: the hook found both problems</strong>I changed the hook to read each changed file again before checking it.</figcaption>
+        <a href="hooks-proof/2-both-problems-found.png"><img src="hooks-proof/2-both-problems-found.png" width="1444" height="924" alt="Kiro with plans.ts open. The review on the right lists two problems: a hardcoded password on line 30 and no test for countTasks on line 32."></a>
+      </figure>
+    </section>
+
+    <section>
+      <h2>The real bug I fixed</h2>
+      <div class="table-area">
+        <table>
+          <thead>
+            <tr><th scope="col">Before</th><th scope="col">Now</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>The app accepted a morning plan of any length. The AI on this computer must answer within 120 seconds, and it cannot finish a very long plan in that time.</td>
+              <td>The app accepts up to 1,000 characters and shows a clear message for anything longer. A 1,000-character plan took the AI 86 seconds.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="last-notes">
+      <div>
+        <h2>What the hooks do not cover</h2>
+        <ul>
+          <li>Files I edit and save myself. The hooks run only when Kiro makes a change.</li>
+          <li>The Git commit itself. Kiro has no commit trigger, so the review runs when Kiro finishes.</li>
+          <li>Every mistake. The review is done by AI, so a person must still check the code.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Use them in your project</h2>
+        <ol>
+          <li>Copy <code>format-on-save.json</code> and <code>review-before-commit.json</code> into <code>.kiro/hooks</code>.</li>
+          <li>Copy <code>format-hook.cjs</code> into <code>.kiro/scripts</code> and <code>.prettierrc.json</code> into the project folder.</li>
+          <li>Run <code>npm install --save-dev prettier</code>.</li>
+          <li>Add <code>.kiro/logs/</code> to <code>.gitignore</code>.</li>
+          <li>Open a new chat in Kiro, so the hooks load.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
