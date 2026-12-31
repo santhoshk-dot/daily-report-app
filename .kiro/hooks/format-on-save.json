@@ -1,0 +1,17 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "format-on-save",
+      "description": "Formats a TypeScript file with Prettier each time Kiro saves it",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "\\.ts$",
+      "timeout": 30,
+      "action": {
+        "type": "command",
+        "command": "node .kiro/scripts/format-hook.cjs"
+      }
+    }
+  ]
+}
