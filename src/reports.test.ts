@@ -12,7 +12,9 @@ import type { EveningShortReportResponse } from "./ai";
 
 const DATE = "2026-12-30";
 
-function makeAiReport(overrides: Partial<EveningShortReportResponse> = {}): EveningShortReportResponse {
+function makeAiReport(
+  overrides: Partial<EveningShortReportResponse> = {},
+): EveningShortReportResponse {
   return {
     topic: "Daily Work",
     sections: [
@@ -32,7 +34,8 @@ const sampleReport: Report = {
     { task: "Review the PR", status: "in progress" },
   ],
   extraWork: ["Wrote documentation"],
-  message: "EOD Status Update: 30 December 2026\n\nDaily Work\n\nFeatures: Fixed the main bug and Reviewed the PR.\n\nTesting: Wrote unit tests.\n\nKey Takeaways: Always test before merging.",
+  message:
+    "EOD Status Update: 30 December 2026\n\nDaily Work\n\nFeatures: Fixed the main bug and Reviewed the PR.\n\nTesting: Wrote unit tests.\n\nKey Takeaways: Always test before merging.",
 };
 
 let tmpDir: string;
@@ -46,7 +49,7 @@ afterEach(async () => {
 function uniqueTmpDir(): string {
   tmpDir = path.join(
     os.tmpdir(),
-    `reports-test-${Date.now()}-${Math.random().toString(36).slice(2)}`
+    `reports-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
   );
   return tmpDir;
 }
@@ -62,10 +65,10 @@ describe("buildMessage", () => {
 
     expect(result).toBe(
       "EOD Status Update: 30 December 2026\n\n" +
-      "Daily Work\n\n" +
-      "Features: Fixed the main bug and Reviewed the PR.\n\n" +
-      "Testing: Wrote unit tests.\n\n" +
-      "Key Takeaways: Always test before merging."
+        "Daily Work\n\n" +
+        "Features: Fixed the main bug and Reviewed the PR.\n\n" +
+        "Testing: Wrote unit tests.\n\n" +
+        "Key Takeaways: Always test before merging.",
     );
   });
 
@@ -75,9 +78,9 @@ describe("buildMessage", () => {
 
     expect(result).toBe(
       "EOD Status Update: 30 December 2026\n\n" +
-      "Daily Work\n\n" +
-      "Features: Fixed the main bug and Reviewed the PR.\n\n" +
-      "Testing: Wrote unit tests."
+        "Daily Work\n\n" +
+        "Features: Fixed the main bug and Reviewed the PR.\n\n" +
+        "Testing: Wrote unit tests.",
     );
     expect(result).not.toContain("Key Takeaways");
   });
@@ -87,7 +90,7 @@ describe("buildMessage", () => {
 
     expect(buildMessage(DATE, makeAiReport({ takeaways: ["", " . "] }))).toBe(withoutLessons);
     expect(buildMessage(DATE, makeAiReport({ takeaways: ["", "test before merging"] }))).toBe(
-      withoutLessons + "\n\nKey Takeaways: Test before merging."
+      withoutLessons + "\n\nKey Takeaways: Test before merging.",
     );
   });
 
@@ -180,7 +183,9 @@ describe("buildMessage", () => {
     expect(result).toContain("\nDaily work\n");
     expect(result).toContain("Features & tests:");
     expect(result).toContain("Automation & fixes:");
-    expect(result).toContain("Key Takeaways: Hooks enforce what steering guides; tests need checking.");
+    expect(result).toContain(
+      "Key Takeaways: Hooks enforce what steering guides; tests need checking.",
+    );
   });
 });
 
@@ -200,7 +205,12 @@ describe("saveReport and loadReport", () => {
 
   it("never replaces the morning plan for the same date", async () => {
     const dataDir = uniqueTmpDir();
-    const plan = { date: DATE, rawPlan: "fix bug", tasks: ["Fix the bug."], message: "Today, I will fix the bug." };
+    const plan = {
+      date: DATE,
+      rawPlan: "fix bug",
+      tasks: ["Fix the bug."],
+      message: "Today, I will fix the bug.",
+    };
     await savePlan(plan, dataDir);
 
     await saveReport(sampleReport, dataDir);
@@ -214,7 +224,7 @@ describe("saveReport and loadReport", () => {
     await fs.mkdir(dataDir, { recursive: true });
 
     await expect(loadReport("2026-06-15", dataDir)).rejects.toThrow(
-      "no report saved for this date"
+      "no report saved for this date",
     );
   });
 

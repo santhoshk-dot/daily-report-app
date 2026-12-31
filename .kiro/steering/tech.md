@@ -3,6 +3,7 @@
 - **Node.js 22** and **TypeScript** in strict mode, run with **tsx**
 - **Express 5** for the API. It also serves the web page.
 - **Vitest** and **supertest** for tests
+- **Prettier** for formatting. The `format-on-save` hook runs it on each `.ts` file in `src/` that Kiro saves.
 - One plain HTML page with CSS and JavaScript. No front-end framework.
 - One JSON file per date for the plan and one for the report in `data/`, such as `data/2026-12-30.json` and `data/2026-12-30-report.json`. No database.
 
@@ -24,4 +25,5 @@ Do not add packages unless the user agrees.
 npm start           # run the app at http://localhost:3000
 npm test            # run all tests once
 npm run typecheck   # check the types
+npm run format      # format all TypeScript files
 ```

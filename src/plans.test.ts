@@ -20,7 +20,10 @@ afterEach(async () => {
 });
 
 function uniqueTmpDir(): string {
-  tmpDir = path.join(os.tmpdir(), `plans-test-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  tmpDir = path.join(
+    os.tmpdir(),
+    `plans-test-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+  );
   return tmpDir;
 }
 
@@ -102,12 +105,10 @@ describe("loadPlan", () => {
     expect(loaded.message).toBe(plan.message);
   });
 
-  it("throws with message \"no plan saved for this date\" when the file is absent", async () => {
+  it('throws with message "no plan saved for this date" when the file is absent', async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
 
-    await expect(loadPlan("2026-06-15", dataDir)).rejects.toThrow(
-      "no plan saved for this date"
-    );
+    await expect(loadPlan("2026-06-15", dataDir)).rejects.toThrow("no plan saved for this date");
   });
 });

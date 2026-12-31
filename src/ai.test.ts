@@ -40,7 +40,10 @@ describe("isValidMorningPlanResponse", () => {
 
   it("returns true when tasks has one non-empty string", () => {
     expect(
-      isValidMorningPlanResponse({ tasks: ["Do something."], message: "Today, I will do something." })
+      isValidMorningPlanResponse({
+        tasks: ["Do something."],
+        message: "Today, I will do something.",
+      }),
     ).toBe(true);
   });
 
@@ -58,24 +61,30 @@ describe("isValidMorningPlanResponse", () => {
   });
 
   it("returns false when tasks is not an array", () => {
-    expect(isValidMorningPlanResponse({ tasks: "Fix it.", message: "Today, I will fix it." })).toBe(false);
+    expect(isValidMorningPlanResponse({ tasks: "Fix it.", message: "Today, I will fix it." })).toBe(
+      false,
+    );
   });
 
   it("returns false when tasks is an empty array", () => {
-    expect(isValidMorningPlanResponse({ tasks: [], message: "Today, I will do something." })).toBe(false);
+    expect(isValidMorningPlanResponse({ tasks: [], message: "Today, I will do something." })).toBe(
+      false,
+    );
   });
 
   it("returns false when tasks contains only empty strings", () => {
-    expect(isValidMorningPlanResponse({ tasks: ["", "   "], message: "Today, I will do something." })).toBe(false);
+    expect(
+      isValidMorningPlanResponse({ tasks: ["", "   "], message: "Today, I will do something." }),
+    ).toBe(false);
   });
 
   it("returns false when message is missing", () => {
     expect(isValidMorningPlanResponse({ tasks: ["Fix it."] })).toBe(false);
   });
 
-  it("returns false when message does not start with \"Today, I will\"", () => {
+  it('returns false when message does not start with "Today, I will"', () => {
     expect(
-      isValidMorningPlanResponse({ tasks: ["Fix it."], message: "I will fix the bug today." })
+      isValidMorningPlanResponse({ tasks: ["Fix it."], message: "I will fix the bug today." }),
     ).toBe(false);
   });
 
@@ -90,25 +99,27 @@ describe("isValidMorningPlanResponse", () => {
 
 describe("numberPlanLines", () => {
   it("numbers every line and skips empty ones", () => {
-    expect(numberPlanLines("fix login bug\r\n\n  review the pr  \n")).toBe("1. fix login bug\n2. review the pr");
+    expect(numberPlanLines("fix login bug\r\n\n  review the pr  \n")).toBe(
+      "1. fix login bug\n2. review the pr",
+    );
   });
 
   it("gives each sentence on one line its own number", () => {
     expect(numberPlanLines("Fix login bug. Continue the shop website.")).toBe(
-      "1. Fix login bug.\n2. Continue the shop website."
+      "1. Fix login bug.\n2. Continue the shop website.",
     );
   });
 
   it("does not split file names, version numbers or short forms", () => {
     expect(numberPlanLines("update README.md for v1.2, e.g. the setup part")).toBe(
-      "1. update README.md for v1.2, e.g. the setup part"
+      "1. update README.md for v1.2, e.g. the setup part",
     );
   });
 
   it("replaces the user's own numbers and bullets", () => {
-    expect(numberPlanLines("1. fix login bug\n2) review the pr\n- call the client\n• update docs")).toBe(
-      "1. fix login bug\n2. review the pr\n3. call the client\n4. update docs"
-    );
+    expect(
+      numberPlanLines("1. fix login bug\n2) review the pr\n- call the client\n• update docs"),
+    ).toBe("1. fix login bug\n2. review the pr\n3. call the client\n4. update docs");
   });
 });
 
@@ -156,7 +167,10 @@ describe("createMorningPlan", () => {
 
   it("sends the tested instructions and schema from docs/ai-prompts.md", async () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_AI_ANSWER));
-    const promptFile = readFileSync(path.join(__dirname, "..", "docs", "ai-prompts.md"), "utf-8").replace(/\r\n/g, "\n");
+    const promptFile = readFileSync(
+      path.join(__dirname, "..", "docs", "ai-prompts.md"),
+      "utf-8",
+    ).replace(/\r\n/g, "\n");
     const morningSection = promptFile.split("## Morning plan")[1].split("\n## ")[0];
     const testedInstructions = morningSection.match(/```\n([\s\S]*?)\n```/)?.[1];
     const testedSchema = morningSection.match(/```json\n([\s\S]*?)```/)?.[1];
@@ -174,7 +188,7 @@ describe("createMorningPlan", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponseRaw('{"error":"model not found"}', 404));
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama returned error status 404"
+      "Ollama returned error status 404",
     );
   });
 
@@ -182,7 +196,7 @@ describe("createMorningPlan", () => {
     vi.mocked(fetch).mockResolvedValue(new Response("not-json", { status: 200 }));
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama returned a response that is not valid JSON"
+      "Ollama returned a response that is not valid JSON",
     );
   });
 
@@ -191,7 +205,7 @@ describe("createMorningPlan", () => {
     vi.mocked(fetch).mockResolvedValue(new Response(body, { status: 200 }));
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama message.content is not valid JSON"
+      "Ollama message.content is not valid JSON",
     );
   });
 
@@ -200,27 +214,27 @@ describe("createMorningPlan", () => {
     vi.mocked(fetch).mockResolvedValue(new Response(body, { status: 200 }));
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama response is missing message.content"
+      "Ollama response is missing message.content",
     );
   });
 
   it("throws when the parsed response does not pass validation (empty tasks)", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      makeOllamaResponse({ tasks: [], message: "Today, I will do something." })
+      makeOllamaResponse({ tasks: [], message: "Today, I will do something." }),
     );
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama response does not contain a valid morning plan"
+      "Ollama response does not contain a valid morning plan",
     );
   });
 
   it("throws when the parsed response does not pass validation (bad message prefix)", async () => {
     vi.mocked(fetch).mockResolvedValue(
-      makeOllamaResponse({ tasks: ["Fix it."], message: "I will fix it." })
+      makeOllamaResponse({ tasks: ["Fix it."], message: "I will fix it." }),
     );
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama response does not contain a valid morning plan"
+      "Ollama response does not contain a valid morning plan",
     );
   });
 
@@ -228,18 +242,19 @@ describe("createMorningPlan", () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(createMorningPlan("fix login bug")).rejects.toThrow(
-      "Ollama is not reachable: Failed to fetch"
+      "Ollama is not reachable: Failed to fetch",
     );
   });
 
   it("stops waiting after exactly 120 seconds", async () => {
     vi.useFakeTimers();
-    vi.mocked(fetch).mockImplementation((_url, init) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () =>
-          reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))
-        );
-      })
+    vi.mocked(fetch).mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" })),
+          );
+        }),
     );
 
     let failure: Error | undefined;
@@ -313,7 +328,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
 
     await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
-      "Ollama response does not contain a valid evening check response"
+      "Ollama response does not contain a valid evening check response",
     );
   });
 
@@ -328,7 +343,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
 
     await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
-      "Ollama response does not contain a valid evening check response"
+      "Ollama response does not contain a valid evening check response",
     );
   });
 
@@ -340,7 +355,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
 
     await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
-      "Ollama response does not contain a valid evening check response"
+      "Ollama response does not contain a valid evening check response",
     );
   });
 
@@ -348,18 +363,19 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
-      "Ollama is not reachable: Failed to fetch"
+      "Ollama is not reachable: Failed to fetch",
     );
   });
 
   it("stops waiting after exactly 240 seconds", async () => {
     vi.useFakeTimers();
-    vi.mocked(fetch).mockImplementation((_url, init) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () =>
-          reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))
-        );
-      })
+    vi.mocked(fetch).mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" })),
+          );
+        }),
     );
 
     let failure: Error | undefined;
@@ -379,7 +395,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponseRaw('{"error":"internal error"}', 500));
 
     await expect(checkEveningTasks(PLAN_TASKS, SAMPLE_REPORT_TEXT)).rejects.toThrow(
-      "Ollama returned error status 500"
+      "Ollama returned error status 500",
     );
   });
 
@@ -388,7 +404,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
     const promptFile = readFileSync(
       path.join(__dirname, "..", "docs", "ai-prompts.md"),
-      "utf-8"
+      "utf-8",
     ).replace(/\r\n/g, "\n");
     const eveningSection = promptFile.split("## Evening check")[1].split("\n## ")[0];
     const testedInstructions = eveningSection.match(/```\n([\s\S]*?)\n```/)?.[1];
@@ -406,7 +422,7 @@ describe("checkEveningTasks", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(aiAnswer));
     const promptFile = readFileSync(
       path.join(__dirname, "..", "docs", "ai-prompts.md"),
-      "utf-8"
+      "utf-8",
     ).replace(/\r\n/g, "\n");
     const eveningSection = promptFile.split("## Evening check")[1].split("\n## ")[0];
     const testedSchema = eveningSection.match(/```json\n([\s\S]*?)```/)?.[1];
@@ -432,7 +448,7 @@ describe("checkEveningTasks", () => {
     const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
     const body = JSON.parse(init.body as string);
     expect(body.messages[1].content).toBe(
-      "PLAN:\n1. Fix the bug\n2. Review PR\n\nREPORT:\nDid the work."
+      "PLAN:\n1. Fix the bug\n2. Review PR\n\nREPORT:\nDid the work.",
     );
   });
 });
@@ -466,7 +482,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(badResponse));
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama response does not contain a valid evening report response"
+      "Ollama response does not contain a valid evening report response",
     );
   });
 
@@ -479,7 +495,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(oneSection));
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama response does not contain a valid evening report response"
+      "Ollama response does not contain a valid evening report response",
     );
 
     const threeSection = {
@@ -494,7 +510,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(threeSection));
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama response does not contain a valid evening report response"
+      "Ollama response does not contain a valid evening report response",
     );
   });
 
@@ -510,7 +526,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(badFact));
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama response does not contain a valid evening report response"
+      "Ollama response does not contain a valid evening report response",
     );
   });
 
@@ -518,33 +534,60 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError("Failed to fetch"));
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama is not reachable: Failed to fetch"
+      "Ollama is not reachable: Failed to fetch",
     );
   });
 
   it.each([
-    ["a blank fact", { sections: [{ heading: "A", facts: [" "] }, { heading: "B", facts: ["fact"] }] }],
-    ["a section without facts", { sections: [{ heading: "A", facts: [] }, { heading: "B", facts: ["fact"] }] }],
-    ["a blank heading", { sections: [{ heading: " ", facts: ["fact"] }, { heading: "B", facts: ["fact"] }] }],
+    [
+      "a blank fact",
+      {
+        sections: [
+          { heading: "A", facts: [" "] },
+          { heading: "B", facts: ["fact"] },
+        ],
+      },
+    ],
+    [
+      "a section without facts",
+      {
+        sections: [
+          { heading: "A", facts: [] },
+          { heading: "B", facts: ["fact"] },
+        ],
+      },
+    ],
+    [
+      "a blank heading",
+      {
+        sections: [
+          { heading: " ", facts: ["fact"] },
+          { heading: "B", facts: ["fact"] },
+        ],
+      },
+    ],
     ["a blank topic", { topic: " " }],
     ["a lesson that is not text", { takeaways: [42] }],
     ["lessons that are not a list", { takeaways: "test before merging" }],
   ])("throws when the answer has %s", async (_problem, change) => {
-    vi.mocked(fetch).mockResolvedValue(makeOllamaResponse({ ...VALID_EVENING_SHORT_REPORT, ...change }));
+    vi.mocked(fetch).mockResolvedValue(
+      makeOllamaResponse({ ...VALID_EVENING_SHORT_REPORT, ...change }),
+    );
 
     await expect(createEveningReport("Long report text.")).rejects.toThrow(
-      "Ollama response does not contain a valid evening report response"
+      "Ollama response does not contain a valid evening report response",
     );
   });
 
   it("stops waiting after exactly 240 seconds", async () => {
     vi.useFakeTimers();
-    vi.mocked(fetch).mockImplementation((_url, init) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () =>
-          reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" }))
-        );
-      })
+    vi.mocked(fetch).mockImplementation(
+      (_url, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(Object.assign(new Error("The operation was aborted"), { name: "AbortError" })),
+          );
+        }),
     );
 
     let failure: Error | undefined;
@@ -564,7 +607,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
     const promptFile = readFileSync(
       path.join(__dirname, "..", "docs", "ai-prompts.md"),
-      "utf-8"
+      "utf-8",
     ).replace(/\r\n/g, "\n");
     const shortReportSection = promptFile.split("## Evening short report")[1].split("\n## ")[0];
     const testedInstructions = shortReportSection.match(/```\n([\s\S]*?)\n```/)?.[1];
@@ -581,7 +624,7 @@ describe("createEveningReport", () => {
     vi.mocked(fetch).mockResolvedValue(makeOllamaResponse(VALID_EVENING_SHORT_REPORT));
     const promptFile = readFileSync(
       path.join(__dirname, "..", "docs", "ai-prompts.md"),
-      "utf-8"
+      "utf-8",
     ).replace(/\r\n/g, "\n");
     const shortReportSection = promptFile.split("## Evening short report")[1].split("\n## ")[0];
     const testedSchema = shortReportSection.match(/```json\n([\s\S]*?)```/)?.[1];

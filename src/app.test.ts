@@ -80,7 +80,7 @@ describe("POST /plans", () => {
       message: "Today, I will fix the login bug and review the PR.",
     });
     expect(Object.keys(response.body)).toEqual(
-      expect.arrayContaining(["date", "rawPlan", "tasks", "message"])
+      expect.arrayContaining(["date", "rawPlan", "tasks", "message"]),
     );
   });
 
@@ -88,9 +88,7 @@ describe("POST /plans", () => {
     const dataDir = uniqueTmpDir();
     const testApp = createApp({ dataDir, createPlan: fakeAiSuccess });
 
-    await request(testApp)
-      .post("/plans")
-      .send({ date: "2026-06-15", rawPlan: "First plan" });
+    await request(testApp).post("/plans").send({ date: "2026-06-15", rawPlan: "First plan" });
 
     const response = await request(testApp)
       .post("/plans")
@@ -107,9 +105,7 @@ describe("POST /plans", () => {
     const dataDir = uniqueTmpDir();
     const testApp = createApp({ dataDir, createPlan: fakeAiSuccess });
 
-    const response = await request(testApp)
-      .post("/plans")
-      .send({ date: "2026-06-15" });
+    const response = await request(testApp).post("/plans").send({ date: "2026-06-15" });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: "rawPlan must be a non-empty string" });
@@ -155,9 +151,7 @@ describe("POST /plans", () => {
     const dataDir = uniqueTmpDir();
     const testApp = createApp({ dataDir, createPlan: fakeAiSuccess });
 
-    const response = await request(testApp)
-      .post("/plans")
-      .send({ rawPlan: "Do some work" });
+    const response = await request(testApp).post("/plans").send({ rawPlan: "Do some work" });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: "date must be a real date in the form YYYY-MM-DD" });
@@ -248,9 +242,7 @@ describe("POST /plans", () => {
     const dataDir = uniqueTmpDir();
     const testApp = createApp({ dataDir, createPlan: fakeAiFailure });
 
-    await request(testApp)
-      .post("/plans")
-      .send({ date: "2026-06-15", rawPlan: "Do some work" });
+    await request(testApp).post("/plans").send({ date: "2026-06-15", rawPlan: "Do some work" });
 
     const getResponse = await request(testApp).get("/plans/2026-06-15");
     expect(getResponse.status).toBe(404);
@@ -322,10 +314,16 @@ const FAKE_SHORT_REPORT: EveningShortReportResponse = {
 };
 
 const fakeCheckSuccess = async (_planTasks: string[], _report: string) => FAKE_CHECK_RESPONSE;
-const fakeCheckNeverCalled = async (_planTasks: string[], _report: string): Promise<EveningCheckResponse> => {
+const fakeCheckNeverCalled = async (
+  _planTasks: string[],
+  _report: string,
+): Promise<EveningCheckResponse> => {
   throw new Error("checkTasks should not have been called");
 };
-const fakeCheckFailure = async (_planTasks: string[], _report: string): Promise<EveningCheckResponse> => {
+const fakeCheckFailure = async (
+  _planTasks: string[],
+  _report: string,
+): Promise<EveningCheckResponse> => {
   throw new Error("Ollama is not reachable");
 };
 const fakeCreateReportSuccess = async (_report: string) => FAKE_SHORT_REPORT;
@@ -344,7 +342,11 @@ describe("POST /reports", () => {
   it("returns 201 with all fields when a plan exists", async () => {
     const dataDir = uniqueTmpDir();
     await createPlanInDir(dataDir, "2026-06-15");
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -367,7 +369,11 @@ describe("POST /reports", () => {
   it("returns 201 with tasks:[] and extraWork:[] when no plan exists, without calling checkTasks", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -382,7 +388,11 @@ describe("POST /reports", () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
     await fs.writeFile(path.join(dataDir, "2026-06-15.json"), "{ not valid json }", "utf-8");
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -410,7 +420,9 @@ describe("POST /reports", () => {
       },
     });
 
-    await request(testApp).post("/reports").send({ date: "2026-06-15", report: "Had a productive day." });
+    await request(testApp)
+      .post("/reports")
+      .send({ date: "2026-06-15", report: "Had a productive day." });
 
     expect(calls).toEqual([
       ["check finished", savedPlan.body.tasks, "Had a productive day."],
@@ -434,11 +446,13 @@ describe("POST /reports", () => {
   it("returns 201 with new data when overwriting an existing report", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportSuccess,
+    });
 
-    await request(testApp)
-      .post("/reports")
-      .send({ date: "2026-06-15", report: "First report." });
+    await request(testApp).post("/reports").send({ date: "2026-06-15", report: "First report." });
 
     const response = await request(testApp)
       .post("/reports")
@@ -454,7 +468,11 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when date is invalid", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -466,11 +484,13 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when report field is missing", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
-    const response = await request(testApp)
-      .post("/reports")
-      .send({ date: "2026-06-15" });
+    const response = await request(testApp).post("/reports").send({ date: "2026-06-15" });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({ error: "report must be a non-empty string" });
@@ -478,7 +498,11 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when report is empty", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -490,7 +514,11 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when report is whitespace-only", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -502,7 +530,11 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when report is not a string", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -515,7 +547,11 @@ describe("POST /reports", () => {
   it("accepts a report of exactly 8,000 characters", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportSuccess,
+    });
     const longReport = "a".repeat(8000);
 
     const response = await request(testApp)
@@ -527,7 +563,11 @@ describe("POST /reports", () => {
 
   it("returns 400 with exact error when report is 8,001 characters, AI never called", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportFailure });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportFailure,
+    });
     const tooLong = "a".repeat(8001);
 
     const response = await request(testApp)
@@ -540,7 +580,11 @@ describe("POST /reports", () => {
 
   it("returns date error first when both date and report are invalid", async () => {
     const dataDir = uniqueTmpDir();
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -553,7 +597,11 @@ describe("POST /reports", () => {
   it("returns 502 when Evening Check AI throws, and does not save the report", async () => {
     const dataDir = uniqueTmpDir();
     await createPlanInDir(dataDir, "2026-06-15");
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckFailure, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckFailure,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -571,14 +619,22 @@ describe("POST /reports", () => {
   it("keeps prior saved report intact when Evening Check AI throws", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const workingApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportSuccess });
+    const workingApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportSuccess,
+    });
     const saved = await request(workingApp)
       .post("/reports")
       .send({ date: "2026-06-15", report: "First report." });
     expect(saved.status).toBe(201);
 
     await createPlanInDir(dataDir, "2026-06-15");
-    const failingApp = createApp({ dataDir, checkTasks: fakeCheckFailure, createReport: fakeCreateReportSuccess });
+    const failingApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckFailure,
+      createReport: fakeCreateReportSuccess,
+    });
     const failed = await request(failingApp)
       .post("/reports")
       .send({ date: "2026-06-15", report: "Second report." });
@@ -592,13 +648,21 @@ describe("POST /reports", () => {
   it("keeps prior saved report intact when Evening Short Report AI throws", async () => {
     const dataDir = uniqueTmpDir();
     await createPlanInDir(dataDir, "2026-06-15");
-    const workingApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const workingApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
     const saved = await request(workingApp)
       .post("/reports")
       .send({ date: "2026-06-15", report: "First report." });
     expect(saved.status).toBe(201);
 
-    const failingApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportFailure });
+    const failingApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportFailure,
+    });
     const failed = await request(failingApp)
       .post("/reports")
       .send({ date: "2026-06-15", report: "Second report." });
@@ -611,7 +675,11 @@ describe("POST /reports", () => {
   it("returns 502 when Evening Short Report AI throws, and does not save the report", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportFailure });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportFailure,
+    });
 
     const response = await request(testApp)
       .post("/reports")
@@ -629,7 +697,11 @@ describe("POST /reports", () => {
   it("message has only the short report, without task statuses or extra work", async () => {
     const dataDir = uniqueTmpDir();
     await createPlanInDir(dataDir, "2026-06-15");
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
     const date = "2026-06-15";
 
     const response = await request(testApp)
@@ -643,7 +715,7 @@ describe("POST /reports", () => {
         "Daily Work\n\n" +
         "Features: Fixed the main bug and Reviewed the PR.\n\n" +
         "Testing: Wrote unit tests.\n\n" +
-        "Key Takeaways: Always test before merging."
+        "Key Takeaways: Always test before merging.",
     );
   });
 });
@@ -654,7 +726,11 @@ describe("GET /reports/:date", () => {
   it("returns 200 with the full saved report object", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckNeverCalled, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckNeverCalled,
+      createReport: fakeCreateReportSuccess,
+    });
     const date = "2026-06-15";
 
     const created = await request(testApp)
@@ -681,7 +757,11 @@ describe("GET /reports/:date", () => {
   it("returns 404 with exact error when no report is saved for the date", async () => {
     const dataDir = uniqueTmpDir();
     await fs.mkdir(dataDir, { recursive: true });
-    const testApp = createApp({ dataDir, checkTasks: fakeCheckSuccess, createReport: fakeCreateReportSuccess });
+    const testApp = createApp({
+      dataDir,
+      checkTasks: fakeCheckSuccess,
+      createReport: fakeCreateReportSuccess,
+    });
 
     const response = await request(testApp).get("/reports/2026-06-15");
     expect(response.status).toBe(404);

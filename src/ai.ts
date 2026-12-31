@@ -8,7 +8,7 @@ const MODEL = "qwen3.5:4b";
 async function ollamaRequest(
   messages: Array<{ role: string; content: string }>,
   format: unknown,
-  timeoutMs: number
+  timeoutMs: number,
 ): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -98,7 +98,7 @@ export function isValidMorningPlanResponse(value: unknown): value is MorningPlan
 
   if (!Array.isArray(candidate.tasks)) return false;
   const hasNonEmptyTask = candidate.tasks.some(
-    (task) => typeof task === "string" && task.trim().length > 0
+    (task) => typeof task === "string" && task.trim().length > 0,
   );
   if (!hasNonEmptyTask) return false;
 
@@ -130,13 +130,13 @@ export async function createMorningPlan(rawPlan: string): Promise<MorningPlanRes
       { role: "user", content: numberPlanLines(rawPlan) },
     ],
     MORNING_RESPONSE_SCHEMA,
-    120_000
+    120_000,
   );
 
   if (!isValidMorningPlanResponse(parsed)) {
     throw new Error(
       "Ollama response does not contain a valid morning plan: " +
-        'tasks must have at least one non-empty string and message must start with "Today, I will"'
+        'tasks must have at least one non-empty string and message must start with "Today, I will"',
     );
   }
 
@@ -161,7 +161,7 @@ export interface EveningCheckResponse {
 
 export function isValidEveningCheckResponse(
   value: unknown,
-  expectedTaskCount: number
+  expectedTaskCount: number,
 ): value is EveningCheckResponse {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
@@ -186,7 +186,7 @@ export function isValidEveningCheckResponse(
 
 export async function checkEveningTasks(
   planTasks: string[],
-  report: string
+  report: string,
 ): Promise<EveningCheckResponse> {
   const numberedTasks = planTasks.map((task, index) => `${index + 1}. ${task}`).join("\n");
   const userMessage = `PLAN:\n${numberedTasks}\n\nREPORT:\n${report}`;
@@ -222,7 +222,7 @@ export async function checkEveningTasks(
       { role: "user", content: userMessage },
     ],
     schema,
-    240_000
+    240_000,
   );
 
   if (!isValidEveningCheckResponse(parsed, planTasks.length)) {
@@ -289,7 +289,7 @@ export interface EveningShortReportResponse {
 }
 
 export function isValidEveningShortReportResponse(
-  value: unknown
+  value: unknown,
 ): value is EveningShortReportResponse {
   if (typeof value !== "object" || value === null) return false;
   const candidate = value as Record<string, unknown>;
@@ -315,16 +315,14 @@ export function isValidEveningShortReportResponse(
   return true;
 }
 
-export async function createEveningReport(
-  report: string
-): Promise<EveningShortReportResponse> {
+export async function createEveningReport(report: string): Promise<EveningShortReportResponse> {
   const parsed = await ollamaRequest(
     [
       { role: "system", content: EVENING_SHORT_REPORT_SYSTEM_MESSAGE },
       { role: "user", content: report },
     ],
     EVENING_SHORT_REPORT_SCHEMA,
-    240_000
+    240_000,
   );
 
   if (!isValidEveningShortReportResponse(parsed)) {
