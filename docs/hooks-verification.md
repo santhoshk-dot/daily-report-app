@@ -3,6 +3,7 @@
 **By:** Santhosh  
 **Date:** 31 December 2026  
 **Project:** Daily Report App, branch `fix/long-morning-plan`  
+**Code:** https://github.com/santhoshk-dot/daily-report-app/tree/fix/long-morning-plan  
 **Kiro version:** 1.7.76 on Windows 11
 
 Both hooks are active, committed and tested inside Kiro on a real bug fix.
